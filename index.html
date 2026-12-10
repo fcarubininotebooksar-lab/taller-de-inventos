@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taller de inventos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juguetón, de taller de inventor, con piezas que se sienten de madera y chapa
+   IDEA: un tablero de clavijas en la pared del taller con un cajón de piezas al costado
+   PICTURE: el tablero mismo, grande, con piezas dibujadas con sombra y canto de luz
+   COLOUR and TYPE: pared verde taller, papel crema, acento tomate; Fredoka + Nunito
+   LAYOUT: título chico, tablero arriba a la izquierda, cajón y controles a la derecha; apila en celular */
+:root{color-scheme:light dark;--bg:light-dark(#1f5249,#10241f);--wall2:light-dark(#2a6559,#183a33);--paper:#f4ead3;--ink:#f7f1e3;--dim:light-dark(#cfe3dc,#9fbdb4);--tom:#e8452c;--card:light-dark(#173f38,#0b1a17);--line:light-dark(#3d7a6d,#29544a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(circle at 12px 12px,rgba(0,0,0,.18) 2.2px,transparent 2.6px) 0 0/24px 24px;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
+h1{font:700 clamp(26px,3.4vw,38px)/1.05 Fredoka,sans-serif;margin:0;letter-spacing:.2px}
+h1 span{color:var(--tom)}
+.levels{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.lv{font:600 15px Fredoka,sans-serif;min-width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:0 10px}
+.lv.on{background:var(--paper);color:#1d2b28;border-color:var(--paper)}
+.lv.done::after{content:" ✓";color:#7fdc9a}.lv.on.done::after{color:#1f8a4c}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
+.boardbox{background:#5a3b22;padding:10px;border-radius:14px;box-shadow:0 10px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.18)}
+.board{position:relative;aspect-ratio:16/10;border-radius:6px;overflow:hidden;background:var(--paper)}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.brief{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin:10px 2px 0;color:var(--dim)}
+.brief b{color:var(--ink);font:600 18px Fredoka,sans-serif}
+.side{display:grid;gap:14px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
+.panel h2{font:600 17px Fredoka,sans-serif;margin:0 0 8px}
+.inv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.it{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:10px;border:2px solid var(--line);background:var(--wall2);color:var(--ink);cursor:pointer;font:600 13px Nunito,sans-serif}
+.it canvas{width:96px;height:52px}
+.it .n{position:absolute;top:4px;right:6px;font:700 13px Fredoka,sans-serif;background:var(--tom);color:#fff;border-radius:9px;padding:0 7px}
+.it.hold{border-color:var(--paper);box-shadow:0 0 0 2px var(--paper)}
+.it:disabled{opacity:.38;cursor:default}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button.b{font:600 16px Fredoka,sans-serif;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--wall2);color:var(--ink);cursor:pointer;padding:0 10px}
+button.go{grid-column:1/-1;background:var(--tom);border-color:#b8301c;color:#fff;font-size:20px;min-height:54px;box-shadow:0 4px 0 #9c2716}
+button.go:active{transform:translateY(3px);box-shadow:0 1px 0 #9c2716}
+button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+button.b:disabled{opacity:.4;cursor:default}
+.tools{display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.goals{display:flex;flex-wrap:wrap;gap:6px;margin:8px 2px 0}.gl{font:600 14px Nunito,sans-serif;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:3px 12px}.gl.ok{background:#2f8f54;border-color:#7fdc9a}
+.tip{margin:8px 2px 0;background:#fff3c4;color:#4a3a10;border:2px solid #e8c547;border-radius:12px;padding:8px 12px;font:600 15px Nunito,sans-serif}.tip b{font-family:Fredoka,sans-serif}.tipb{background:#e8c547;color:#3a2e08;border-color:#c9a52c}
+.desc{font-size:14px;margin:8px 0 0;min-height:1em}.desc b{font-family:Fredoka,sans-serif;font-weight:600}.desc i{color:#ffd166;font-style:normal}
+@media(min-width:901px){.inv{max-height:470px;overflow:auto;padding-right:2px}}
+.tools.on{display:grid}
+.tools button{font-size:14px}
+.keys{font-size:13px;color:var(--dim);margin:8px 0 0}
+.win{position:absolute;inset:0;display:none;place-items:center;background:rgba(20,40,36,.35)}
+.win.on{display:grid}
+.card{background:var(--paper);color:#1d2b28;border-radius:16px;padding:22px 26px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3);max-width:90%}
+.card h3{font:700 32px/1.1 Fredoka,sans-serif;margin:0 0 6px;color:var(--tom)}
+.card p{margin:0 0 14px}
+.card .b{background:#1f5249;color:#fff;border-color:#1f5249;margin:3px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#6b5a40;font:600 18px Fredoka,sans-serif}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.inv{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+@media(max-width:600px){.levels{margin-left:0}.boardbox{padding:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Taller de <span>inventos</span></h1>
+    <nav class="levels" id="levels" aria-label="Niveles"></nav>
+  </header>
+  <div class="main">
+    <section>
+      <div class="boardbox"><div class="board">
+        <canvas id="c" aria-label="Tablero del invento"></canvas>
+        <div class="loading" id="loading">Abriendo el taller…</div>
+        <div class="win" id="win"><div class="card">
+          <h3 id="wt">¡Funcionó!</h3><p id="wp">El invento hizo su trabajo.</p>
+          <button class="b" id="again">Verlo de nuevo</button><button class="b" id="next">Siguiente nivel</button>
+        </div></div>
+      </div></div>
+      <div class="brief"><span><b id="ln"></b></span><span id="lh"></span></div>
+      <div class="goals" id="goals" aria-live="polite"></div>
+      <p class="tip" id="tiptx" aria-live="polite" hidden></p>
+    </section>
+    <aside class="side">
+      <div class="panel">
+        <h2>Cajón de piezas</h2>
+        <div class="inv" id="inv"></div>
+        <div class="tools" id="tools">
+          <button class="b" id="rl" aria-label="Girar a la izquierda">↺</button>
+          <button class="b" id="rr" aria-label="Girar a la derecha">↻</button>
+          <button class="b" id="fl" aria-label="Dar vuelta">⇋</button>
+          <button class="b" id="pw" aria-label="Prendido siempre o con botón">⚡</button>
+          <button class="b" id="del" aria-label="Sacar pieza">✕</button>
+        </div>
+        <p class="desc" id="desc"></p>
+        <p class="keys" id="status"></p>
+      </div>
+      <div class="panel btns">
+        <button class="b go" id="run">▶ Probar</button>
+        <button class="b" id="clear">Vaciar tablero</button>
+        <button class="b tipb" id="tip">💡 Pista</button>
+        <button class="b" id="help">Cómo se juega</button>
+        <p class="keys" id="helptx" hidden style="grid-column:1/-1">Elegí una pieza del cajón y tocá el tablero para ponerla. Tocá una pieza puesta para moverla, girarla (Q / E), darla vuelta (F) o sacarla (Supr). Las piezas eléctricas (ventilador, cinta, láser, imán) pueden estar siempre prendidas o esperar energía: cambialo con ⚡ o la tecla P. La energía la dan el botón, el receptor y la rueda de ratón. Si te trabás, apretá 💡 Pista: primero da una ayuda, después marca en amarillo dónde va cada pieza; el guante de box siempre la espera. El gancho se ata a lo que tenga justo abajo. Las piezas grises del nivel no se mueven. Cuando esté listo, apretá Probar.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script>
+{
+const {Engine,Bodies,Body,Composite,Constraint,Events}=Matter;
+const W=960,H=600,FL=580,R15=Math.PI/12,PI=Math.PI;
+const SPEC={
+ plank:{name:'Tabla',w:150,h:14,desc:'Una tabla fija. Sirve de rampa, puente o tope.'},
+ tramp:{name:'Cama elástica',w:90,h:16,desc:'Hace rebotar fuerte lo que cae encima.'},
+ fan:{name:'Ventilador',w:44,h:44,pw:1,flip:1,desc:'Sopla hacia donde mira. Empuja más a lo liviano.'},
+ belt:{name:'Cinta',w:160,h:16,pw:1,flip:1,desc:'Lleva lo que tiene encima hacia donde apuntan las flechas.'},
+ curve:{name:'Canaleta curva',w:90,h:90,flip:1,desc:'Recibe algo que cae y lo manda de costado.'},
+ funnel:{name:'Embudo',w:120,h:70,desc:'Junta lo que cae y lo suelta por abajo. La bocha no pasa.'},
+ seesaw:{name:'Subibaja',w:180,h:12,desc:'Gira sobre su eje.'},
+ domino:{name:'Dominó',w:12,h:56,desc:'Se cae y empuja al siguiente.'},
+ ball:{name:'Pelota',r:14,desc:'Liviana: rueda y rebota un poco.'},
+ bouncy:{name:'Pelota saltarina',r:13,desc:'Rebota muchísimo.'},
+ bowl:{name:'Bocha',r:22,metal:1,desc:'Pesada y de metal: la atrae el imán.'},
+ steel:{name:'Bolita de acero',r:12,metal:1,desc:'Chica, pesada y de metal.'},
+ balloon:{name:'Globo',r:20,desc:'Sube solo. Revienta con fuego, púas, láser o explosiones.'},
+ mouse:{name:'Ratón',w:34,h:18,flip:1,desc:'Camina derecho. Si ve un queso a su altura, va hacia él.'},
+ cheese:{name:'Queso',w:34,h:22,desc:'El ratón va hacia el queso y se queda comiendo un rato.'},
+ wheel:{name:'Rueda de ratón',w:60,h:60,desc:'Si entra un ratón, genera energía y prende lo que depende de un botón.'},
+ button:{name:'Botón',w:68,h:10,desc:'Cuando algo lo pisa, prende lo que depende de un botón.'},
+ target:{name:'Receptor',w:30,h:30,desc:'Cuando le pega el láser, prende lo que depende de un botón.'},
+ laser:{name:'Láser',w:40,h:22,pw:1,flip:1,desc:'Su rayo quema sogas, revienta globos y prende mechas.'},
+ mirror:{name:'Espejo',w:70,h:8,desc:'Hace rebotar el rayo láser.'},
+ candle:{name:'Vela',w:14,h:36,desc:'Su llama quema sogas, revienta globos y prende mechas.'},
+ fire:{name:'Fogata',w:50,h:14,desc:'Una llama grande que quema y prende todo lo que toca.'},
+ spikes:{name:'Púas',w:60,h:14,desc:'Revientan globos.'},
+ rocket:{name:'Cohete',w:46,h:16,flip:1,desc:'Cuando lo prende el fuego o el láser, sale disparado.'},
+ bomb:{name:'Bomba',r:15,desc:'Fuego o láser le prenden la mecha. Al explotar rompe ladrillos y empuja todo.'},
+ cage:{name:'Jaula',w:98,h:92,metal:1,desc:'Pesada y de metal. Si cae sobre el ratón, lo atrapa.'},
+ hook:{name:'Gancho con soga',w:26,h:12,desc:'Se ata a lo que haya justo debajo, hasta 280 px.'},
+ magnet:{name:'Imán',w:40,h:36,pw:1,desc:'Atrae lo de metal: bocha, bolita de acero y jaula.'},
+ glove:{name:'Guante de box',w:36,h:30,flip:1,desc:'Pega una piña cuando algo prende la energía (botón, receptor o rueda).'},
+ bulb:{w:26,h:40},bricks:{},star:{r:26},door:{},wall:{},bucket:{}
+};
+const DYN=new Set(['ball','bouncy','bowl','steel','balloon','domino','mouse','rocket','cage','bomb']);
+const PL={ball:'pelotas',bouncy:'pelotas saltarinas',bowl:'bochas',steel:'bolitas de acero',balloon:'globos',mouse:'ratones'};
+const WHO={rocket:'el cohete',bomb:'la bomba',ball:'la pelota',bouncy:'la pelota saltarina',bowl:'la bocha',steel:'la bolita de acero',balloon:'el globo',mouse:'el ratón'};
+const WHERE={bucket:'al balde',star:'a la estrella',cheese:'al queso'};
+const LEVELS=[
+ {name:'Cuesta abajo',hint:'Usá tablas como rampas.',inv:{plank:3,tramp:1},fixed:[
+  {t:'wall',x:120,y:110,w:200,h:14,a:0.18},{t:'ball',id:'p',x:50,y:78},{t:'bucket',x:740,target:'p'}]},
+ {name:'Por encima del muro',hint:'La pelota cae derecho: hacela saltar.',inv:{tramp:1,plank:2,fan:1},fixed:[
+  {t:'ball',id:'p',x:130,y:40},{t:'wall',x:480,y:445,w:24,h:270},{t:'bucket',x:760,target:'p'}]},
+ {name:'Ida y vuelta',hint:'La pelota arranca para el otro lado.',inv:{plank:3,belt:1,tramp:1},fixed:[
+  {t:'wall',x:850,y:110,w:200,h:14,a:-0.18},{t:'ball',id:'p',x:925,y:66},{t:'wall',x:700,y:270,w:520,h:14,a:-0.07},{t:'bucket',x:800,target:'p'}]},
+ {name:'Viento a favor',hint:'El globo sube solo y se traba en el techo.',inv:{fan:2,plank:2},fixed:[
+  {t:'balloon',id:'g',x:110,y:540},{t:'wall',x:300,y:240,w:600,h:16},{t:'star',x:820,y:110,target:'g'}]},
+ {name:'El botón',hint:'El botón abre la tapa del balde.',inv:{plank:3,tramp:1,fan:1},fixed:[
+  {t:'ball',id:'p',x:860,y:476},{t:'bucket',x:860,target:'p'},{t:'door',id:'tapa',x:860,y:496,w:116,h:10},
+  {t:'bowl',id:'b',x:480,y:40},{t:'wall',x:480,y:380,w:220,h:14},{t:'button',x:150,y:FL-5,opens:['tapa']}]},
+ {name:'Cinta transportadora',hint:'La pelota cae y se queda quieta.',inv:{belt:2,plank:2,fan:1},fixed:[
+  {t:'ball',id:'p',x:110,y:40},{t:'wall',x:170,y:250,w:260,h:14},{t:'wall',x:440,y:420,w:220,h:14},{t:'bucket',x:670,target:'p'}]},
+ {name:'Ratón con hambre',hint:'El ratón no puede pasar por arriba de la pared.',inv:{plank:2,tramp:1,cheese:1},fixed:[
+  {t:'mouse',id:'r',x:60,y:232,f:1},{t:'wall',x:150,y:250,w:300,h:14},{t:'wall',x:450,y:127,w:20,h:256},{t:'wall',x:780,y:250,w:360,h:14},{t:'cheese',x:880,y:232,target:'r'}]},
+ {name:'Rayo láser',hint:'El láser quema sogas. Usá espejos.',inv:{mirror:3,plank:2,fan:1},fixed:[
+  {t:'laser',x:40,y:500,f:1},{t:'wall',x:520,y:490,w:20,h:180},{t:'bowl',id:'b',x:700,y:200},{t:'rope',x:700,y:60,to:'b'},{t:'bucket',x:700,target:'b'}]},
+ {name:'Receptor',hint:'Cuando el láser toca el receptor, arranca la cinta.',inv:{mirror:3,plank:1,fan:1},fixed:[
+  {t:'laser',x:920,y:60,f:-1},{t:'wall',x:200,y:100,w:20,h:200},{t:'target',id:'rec',x:40,y:545},{t:'wall',x:40,y:570,w:8,h:20},
+  {t:'wall',x:440,y:300,w:280,h:14},{t:'belt',x:440,y:285,f:1,power:'rec'},{t:'ball',id:'p',x:390,y:262},{t:'bucket',x:700,target:'p'}]},
+ {name:'Globos y velas',hint:'Hay púas en el techo.',goals:[{g:'pop'}],inv:{candle:1,plank:2,fan:1},fixed:[
+  {t:'balloon',id:'g1',x:200,y:540},{t:'balloon',id:'g2',x:420,y:540},{t:'balloon',id:'g3',x:640,y:540},{t:'spikes',x:530,y:12,a:PI}]},
+ {name:'Todo junto',hint:'El botón prende el láser.',inv:{plank:2,mirror:1,cheese:1,tramp:1},fixed:[
+  {t:'mouse',id:'r',x:50,y:182,f:1},{t:'wall',x:130,y:200,w:260,h:14},{t:'wall',x:480,y:200,w:160,h:14},{t:'button',id:'btn',x:480,y:188},
+  {t:'laser',x:920,y:520,f:-1,power:'btn'},{t:'bowl',id:'b',x:300,y:440},{t:'rope',x:300,y:330,to:'b'},{t:'bucket',x:300,target:'b'}]},
+ {name:'La jaula',hint:'El láser se prende con un botón. El ratón come queso un buen rato.',goals:[{g:'trap',id:'r'}],inv:{cheese:1,button:1,mirror:2,plank:2,candle:1,fan:1},fixed:[
+  {t:'mouse',id:'r',x:60,y:562,f:1},{t:'laser',x:40,y:80,f:1,power:'btn'},{t:'cage',id:'c',x:700,y:330},{t:'rope',x:700,y:150,to:'c'}]},
+ {name:'Ladrillos',hint:'La pelota está trabada contra la pared de ladrillos.',inv:{bomb:1,candle:1,laser:1,mirror:2,plank:2,fan:1},fixed:[
+  {t:'wall',x:250,y:380,w:440,h:14,a:0.2},{t:'bricks',x:300,y:340,w:30,h:90},{t:'ball',id:'p',x:250,y:300},{t:'bucket',x:530,target:'p'}]},
+ {name:'Imán',hint:'La bolita de acero es de metal.',inv:{magnet:1,plank:3,belt:1,fan:1,tramp:1},fixed:[
+  {t:'wall',x:120,y:130,w:220,h:14,a:0.25},{t:'steel',id:'s',x:40,y:100},{t:'wall',x:420,y:20,w:20,h:240},{t:'star',x:540,y:200,target:'s'}]},
+ {name:'Rueda de ratón',hint:'La cinta necesita energía.',inv:{wheel:1,plank:2,cheese:1,fan:1,tramp:1},fixed:[
+  {t:'mouse',id:'r',x:60,y:182,f:1},{t:'wall',x:150,y:200,w:300,h:14},{t:'wall',x:620,y:415,w:240,h:14},{t:'belt',x:620,y:400,f:1,power:'btn'},
+  {t:'ball',id:'p',x:580,y:378},{t:'bucket',x:840,target:'p'}]},
+ {name:'Un buen golpe',hint:'El guante pega cuando se aprieta un botón.',inv:{button:1,plank:3,candle:1,tramp:1,fan:1,hook:1},fixed:[
+  {t:'wall',x:200,y:320,w:300,h:14},{t:'glove',x:80,y:296,f:1,power:'btn'},{t:'ball',id:'p',x:150,y:299},
+  {t:'bowl',id:'b',x:620,y:60},{t:'rope',x:620,y:10,to:'b'},{t:'bucket',x:780,target:'p'},{t:'wall',x:620,y:250,w:160,h:14}]},
+ {name:'Reacción en cadena',hint:'Tres cosas a la vez. El receptor prende el guante y la lamparita.',goals:[{g:'on',id:'luz'},{g:'pop'}],inv:{mirror:2,target:1,candle:1,spikes:1,plank:2,fan:1,bomb:1},fixed:[
+  {t:'laser',x:40,y:560,f:1},{t:'bulb',id:'luz',x:480,y:40,power:'btn'},{t:'wall',x:480,y:66,w:60,h:10},
+  {t:'wall',x:200,y:320,w:300,h:14},{t:'glove',x:80,y:296,f:1,power:'btn'},{t:'ball',id:'p',x:150,y:299},
+  {t:'balloon',id:'g',x:900,y:540},{t:'bucket',x:780,target:'p'},{t:'wall',x:130,y:540,w:20,h:80}]},
+ ...(()=>{const P=(type,x,y,a=0,o={})=>({type,x,y,a,f:1,...o}),q=-PI/4,m=PI/4,R=R15,D=x=>({t:'domino',x,y:265});return [
+{name:'Escalera',hint:'El ratón quiere el queso de arriba.',inv:{plank:3,tramp:1,fan:1},fixed:[
+ {t:'mouse',id:'r',x:60,y:562,f:1},{t:'wall',x:800,y:400,w:300,h:14},{t:'cheese',x:880,y:382,target:'r'}],
+ tips:['El ratón puede subir por una tabla si no está muy empinada.','Armale una escalera con las tres tablas en fila, apoyada en el piso y llegando a la repisa.'],
+ sol:[P('plank',300,543,-2*R),P('plank',430,468,-2*R),P('plank',560,393,-2*R)]},
+{name:'Lluvia de pelotas',hint:'Caen tres pelotas.',inv:{plank:3,funnel:1,curve:2},fixed:[
+ {t:'ball',id:'a',x:200,y:40},{t:'ball',id:'b',x:480,y:40},{t:'ball',id:'c',x:760,y:40},{t:'wall',x:480,y:200,w:100,h:14,a:.35},{t:'bucket',x:480,target:['a','b','c']}],
+ tips:['Las tres tienen que terminar en el mismo balde.','Una tabla bajo cada pelota de los costados, inclinada hacia el centro, y otra que devuelva la del medio.'],
+ sol:[P('plank',260,330,R),P('plank',700,330,-R),P('plank',620,280,-R)]},
+{name:'Cintas en zigzag',hint:'Algunas cintas tienen que ir para el otro lado.',inv:{belt:3,plank:1},fixed:[
+ {t:'ball',id:'p',x:100,y:128},{t:'wall',x:200,y:150,w:300,h:14},{t:'wall',x:480,y:280,w:300,h:14},{t:'wall',x:760,y:410,w:300,h:14},{t:'bucket',x:520,target:'p'}],
+ tips:['Una cinta en cada repisa. Fijate hacia dónde tiene que ir la pelota en cada una.','Las dos primeras van a la derecha; la última hay que darla vuelta (botón ⇋ o tecla F) para que vaya a la izquierda.'],
+ sol:[P('belt',150,135),P('belt',490,265),P('belt',740,395,0,{f:-1})]},
+{name:'Doble rebote',hint:'La estrella está alta y lejos.',inv:{tramp:3,plank:2},fixed:[
+ {t:'ball',id:'p',x:80,y:40},{t:'wall',x:480,y:430,w:20,h:300},{t:'star',x:850,y:230,target:'p'}],
+ tips:['Con una sola cama elástica no llega: hace falta un segundo rebote.','Una inclinada abajo de la pelota la pasa por arriba de la pared; otra plana donde cae la manda a la estrella.'],
+ sol:[P('tramp',80,400,R),P('tramp',680,540,0)]},
+{name:'Tres globos',hint:'Cada globo necesita algo distinto.',goals:[{g:'pop'}],inv:{mirror:2,spikes:1,candle:1,fan:1},fixed:[
+ {t:'laser',x:40,y:560,f:1},{t:'wall',x:200,y:300,w:200,h:14},{t:'balloon',id:'g1',x:200,y:327},{t:'balloon',id:'g2',x:500,y:20},{t:'wall',x:500,y:390,w:20,h:380},
+ {t:'wall',x:800,y:300,w:200,h:14},{t:'balloon',id:'g3',x:800,y:327}],
+ tips:['Tenés tres cosas que revientan globos: el láser, las púas y la vela.','Dos espejos llevan el rayo al globo de la izquierda; las púas van pegadas al del techo y la vela abajo del de la derecha.'],
+ sol:[P('mirror',120,560,q),P('mirror',120,327,q),P('spikes',500,45,PI),P('candle',800,380)]},
+{name:'Cohete',hint:'La vela ya está prendida.',inv:{rocket:1,plank:2,fan:1,tramp:1},fixed:[{t:'candle',x:120,y:562},{t:'wall',x:480,y:480,w:20,h:200},{t:'star',x:700,y:195,target:'rocket'}],
+ tips:['El cohete arranca cuando la llama le toca la cola, y vuela derecho hacia donde apunta.','Ponelo con la cola pegada a la llama de la vela y giralo hasta que apunte a la estrella.'],
+ sol:[P('rocket',140,510,-3*R)]},
+{name:'Dominós',hint:'Faltan dominós en la fila.',inv:{domino:3,plank:2,tramp:1,candle:1},fixed:[
+ {t:'wall',x:90,y:120,w:160,h:14,a:.2},{t:'bowl',id:'p',x:40,y:85},{t:'wall',x:470,y:300,w:380,h:14},D(350),D(375),D(400),D(500),D(525),D(550),D(575),
+ {t:'button',id:'btn',x:625,y:288},{t:'wall',x:730,y:415,w:170,h:14},{t:'belt',x:720,y:400,f:1,power:'btn'},{t:'ball',id:'q',x:680,y:378},{t:'bucket',x:890,target:'q'}],
+ tips:['La bocha tiene que voltear el primer dominó, y la fila tiene que llegar hasta el botón.','Completá el hueco con tres dominós separados como los demás, y poné una tabla que lleve la bocha a la fila.'],
+ sol:[P('domino',425,265),P('domino',450,265),P('domino',475,265),P('plank',260,250,.2618)]},
+{name:'La bocha y el botón',hint:'El botón prende la cinta.',inv:{candle:1,button:1,plank:2,fan:1,tramp:1},fixed:[
+ {t:'bowl',id:'b',x:200,y:180},{t:'rope',x:200,y:30,to:'b'},{t:'wall',x:250,y:320,w:200,h:14,a:.3},
+ {t:'wall',x:650,y:415,w:200,h:14},{t:'belt',x:650,y:400,f:1,power:'btn'},{t:'ball',id:'p',x:600,y:378},{t:'bucket',x:860,target:'p'}],
+ tips:['Si se quema la soga, la bocha cae por la rampa. ¿Dónde termina?','La vela al lado de la soga y el botón justo donde cae la bocha.'],
+ sol:[P('candle',205,150),P('button',420,575)]},
+{name:'Laberinto de espejos',hint:'El receptor prende la lamparita.',goals:[{g:'on',id:'luz'}],inv:{mirror:4,plank:2,fan:1},fixed:[
+ {t:'laser',x:40,y:540,f:1},{t:'wall',x:500,y:450,w:20,h:260},{t:'wall',x:500,y:90,w:20,h:180},
+ {t:'wall',x:760,y:440,w:260,h:14},{t:'target',id:'rec',x:880,y:540},{t:'wall',x:880,y:567,w:8,h:26},{t:'bulb',id:'luz',x:880,y:60,power:'rec'},{t:'wall',x:880,y:86,w:60,h:10}],
+ tips:['El rayo tiene que pasar por el hueco de la pared y llegar al receptor por abajo.','Subilo, pasalo por el hueco, bajalo del otro lado y mandalo derecho al receptor: un espejo en cada esquina.'],
+ sol:[P('mirror',300,540,q),P('mirror',300,250,q),P('mirror',620,250,m),P('mirror',620,540,m)]},
+{name:'Viento cruzado',hint:'El globo tiene que esquivar dos repisas.',inv:{fan:3,plank:2},fixed:[
+ {t:'balloon',id:'g',x:80,y:520},{t:'wall',x:320,y:420,w:640,h:14},{t:'wall',x:690,y:200,w:540,h:14},{t:'star',x:375,y:50,target:'g'}],
+ tips:['El globo se queda pegado abajo de cada repisa. Un ventilador lo hace correr por abajo.','Un ventilador a la izquierda, debajo de la primera repisa; otro dado vuelta a la derecha, debajo de la segunda.'],
+ sol:[P('fan',30,447),P('fan',930,225,0,{f:-1})]},
+{name:'Globo atado',hint:'Cuidado: el láser también revienta globos.',inv:{mirror:3,fan:2,plank:2},fixed:[
+ {t:'laser',x:40,y:560,f:1},{t:'wall',x:200,y:540,w:20,h:80},{t:'balloon',id:'g',x:420,y:440},{t:'rope',x:420,y:572,to:'g'},{t:'wall',x:420,y:578,w:30,h:6},
+ {t:'wall',x:450,y:220,w:400,h:14},{t:'star',x:905,y:50,target:'g'}],
+ tips:['Si el láser quema la soga, el globo se suelta. Pero si le pega al globo, lo revienta.','Pasá el rayo por arriba de la pared y por debajo del globo. Después un ventilador lo saca de abajo de la repisa.'],
+ sol:[P('mirror',120,560,q),P('mirror',120,480,q),P('fan',300,245)]},
+{name:'Bomba y globo',hint:'El globo está encerrado entre ladrillos.',inv:{bomb:1,candle:1,plank:2,fan:1},fixed:[
+ {t:'balloon',id:'g',x:480,y:520},{t:'bricks',x:430,y:510,w:20,h:120},{t:'bricks',x:530,y:510,w:20,h:120},{t:'bricks',x:480,y:440,w:120,h:20},
+ {t:'star',x:760,y:60,target:'g'}],
+ tips:['La explosión rompe los ladrillos, pero si la bomba está muy cerca también revienta el globo.','Poné la bomba sobre una tabla, lejos del globo, con la vela al lado. Un ventilador lleva el globo a la estrella.'],
+ sol:[P('plank',300,330),P('bomb',305,308),P('candle',325,305),P('fan',420,150)]},
+{name:'Ratón eléctrico',hint:'El láser necesita energía.',inv:{wheel:1,mirror:3,plank:2,cheese:1,fan:1},fixed:[
+ {t:'mouse',id:'r',x:60,y:182,f:1},{t:'wall',x:150,y:200,w:300,h:14},{t:'laser',x:920,y:500,f:-1,power:'btn'},
+ {t:'bowl',id:'b',x:640,y:300},{t:'rope',x:640,y:120,to:'b'},{t:'wall',x:560,y:480,w:20,h:200},{t:'bucket',x:790,target:'b'}],
+ tips:['La rueda de ratón prende el láser. Después el rayo tiene que llegar a la soga.','Rueda al final de la repisa, dos espejos que suban el rayo y lo manden a la soga, y una tabla que lleve la bocha al balde.'],
+ sol:[P('wheel',250,165),P('mirror',720,500,m),P('mirror',720,250,m),P('plank',635,420,R)]},
+{name:'Puñetazo',hint:'El receptor hace pegar al guante.',inv:{mirror:4,plank:2,fan:1},fixed:[
+ {t:'laser',x:40,y:100,f:1},{t:'wall',x:760,y:320,w:300,h:14},{t:'glove',x:900,y:296,f:-1,power:'btn'},{t:'ball',id:'p',x:830,y:299},
+ {t:'target',id:'btn',x:900,y:540},{t:'wall',x:900,y:568,w:8,h:24},{t:'wall',x:600,y:520,w:20,h:120},{t:'wall',x:420,y:330,w:20,h:200},{t:'bucket',x:490,target:'p'}],
+ tips:['El rayo tiene que llegar al receptor de abajo a la derecha, esquivando las paredes.','Bajalo por la izquierda, cruzalo por encima de la pared chica y volvé a bajarlo antes del receptor: cuatro espejos.'],
+ sol:[P('mirror',300,100,m),P('mirror',300,460,m),P('mirror',700,460,m),P('mirror',700,560,m)]},
+{name:'Doble explosión',hint:'La primera bomba ya tiene la mecha prendida.',inv:{bomb:1,plank:2,candle:1},fixed:[
+ {t:'wall',x:460,y:230,w:820,h:14,a:.2},{t:'ball',id:'p',x:100,y:135},{t:'bricks',x:250,y:142,w:20,h:80},{t:'bricks',x:550,y:203,w:20,h:80},
+ {t:'wall',x:300,y:330,w:340,h:14},{t:'bomb',id:'b1',x:250,y:308},{t:'candle',x:232,y:305},{t:'bucket',x:900,target:'p'}],
+ tips:['La primera bomba rompe solo la primera pared. Una bomba cerca de otra que explota también explota.','Poné tu bomba en la repisa de abajo, no muy lejos de la primera y lo más cerca posible de la segunda pared.'],
+ sol:[P('bomb',380,308)]},
+{name:'Dos ratones',hint:'Un ratón da la energía y al otro hay que atraparlo.',goals:[{g:'trap',id:'r2'}],inv:{wheel:1,cheese:1,mirror:2,plank:2,candle:1},fixed:[
+ {t:'mouse',id:'r1',x:60,y:182,f:1},{t:'wall',x:150,y:200,w:300,h:14},{t:'laser',x:40,y:80,f:1,power:'btn'},
+ {t:'mouse',id:'r2',x:540,y:562,f:1},{t:'cage',id:'c',x:720,y:330},{t:'rope',x:720,y:150,to:'c'}],
+ tips:['La jaula tiene que caer justo cuando el ratón de abajo está quieto debajo.','El ratón de arriba entra a la rueda y prende el láser; el de abajo come queso bajo la jaula; dos espejos llevan el rayo a la soga.'],
+ sol:[P('wheel',250,165),P('cheese',720,569),P('mirror',500,80,m),P('mirror',500,220,m)]},
+{name:'Gran máquina',hint:'Tres objetivos y una sola cadena.',goals:[{g:'on',id:'luz'},{g:'pop'}],inv:{wheel:1,mirror:3,plank:2,cheese:1,fan:1,candle:1},fixed:[
+ {t:'mouse',id:'r',x:50,y:122,f:1},{t:'wall',x:130,y:140,w:260,h:14},{t:'laser',x:40,y:400,f:1,power:'btn'},
+ {t:'bowl',id:'b',x:520,y:300},{t:'rope',x:520,y:150,to:'b'},{t:'wall',x:760,y:215,w:160,h:14},{t:'balloon',id:'g',x:760,y:242},
+ {t:'wall',x:580,y:440,w:160,h:14,a:.35},{t:'button',id:'b2',x:870,y:575},
+ {t:'wall',x:160,y:500,w:200,h:14},{t:'belt',x:160,y:485,f:-1,power:'b2'},{t:'ball',id:'p',x:210,y:463},{t:'bucket',x:60,target:'p'},
+ {t:'bulb',id:'luz',x:900,y:60,power:'b2'},{t:'wall',x:900,y:86,w:60,h:10}],
+ tips:['El ratón prende el láser. Si el rayo pasa por la soga y sigue derecho, también llega al globo.','Rueda al final de la repisa del ratón; dos espejos suben el rayo a la altura de la soga; una tabla lleva la bocha hasta el botón de la derecha.'],
+ sol:[P('wheel',210,105),P('mirror',320,400,q),P('mirror',320,250,q),P('plank',720,530,R)]},
+{name:'La última máquina',hint:'Todo empieza con una explosión.',goals:[{g:'trap',id:'r'},{g:'on',id:'luz'},{g:'pop'}],inv:{bomb:1,candle:1,cheese:1,mirror:3,plank:2,fan:1},fixed:[
+ {t:'wall',x:250,y:380,w:440,h:14,a:.2},{t:'bricks',x:300,y:340,w:30,h:90},{t:'ball',id:'p',x:250,y:300},{t:'button',id:'k',x:560,y:575},
+ {t:'laser',x:920,y:100,f:-1,power:'k'},{t:'cage',id:'c',x:700,y:330},{t:'rope',x:700,y:150,to:'c'},
+ {t:'wall',x:450,y:195,w:120,h:14},{t:'balloon',id:'g',x:450,y:222},{t:'mouse',id:'r',x:800,y:562,f:1},
+ {t:'bulb',id:'luz',x:480,y:40,power:'k'},{t:'wall',x:480,y:66,w:60,h:10},{t:'wall',x:620,y:470,w:20,h:220}],
+ tips:['La explosión empuja: si la bomba está del lado equivocado, la pelota tarda demasiado y el ratón se va.','Bomba y vela detrás de la pelota, queso debajo de la jaula, y dos espejos que bajen el rayo hasta la soga y el globo.'],
+ sol:[P('bomb',200,340),P('candle',175,344),P('cheese',700,569),P('mirror',820,100,q),P('mirror',820,220,q)]}
+]})(),
+ {name:'Taller libre',hint:'Sin objetivo: armá lo que se te ocurra.',free:1,inv:Object.fromEntries(['plank','tramp','fan','belt','curve','funnel','seesaw','domino','ball','bouncy','bowl','steel','balloon','mouse','cheese','wheel','button','target','laser','mirror','candle','fire','spikes','rocket','bomb','cage','hook','magnet','glove'].map(k=>[k,99])),fixed:[]}
+];
+/* pistas y soluciones de los primeros niveles */
+{const P=(type,x,y,a=0,o={})=>({type,x,y,a,...o}),q=-PI/4,m=PI/4,r=.2618;
+ const S=[
+ [['La pelota cae de la repisa. Hacele un camino hasta el balde.','Con dos tablas inclinadas hacia la derecha, una debajo de la otra, alcanza.'],[P('plank',300,250,r),P('plank',520,400,r)]],
+ [['Si la pelota rebota en algo inclinado, sale para el costado.','Poné la cama elástica abajo de la pelota, un poquito inclinada.'],[P('tramp',125,480,r)]],
+ [['La pelota se va para la izquierda y cae a la repisa larga. Tiene que volver a la derecha.','Dos tablas en escalera, inclinadas hacia la derecha, la llevan al balde.'],[P('plank',460,350,r),P('plank',620,420,r)]],
+ [['El ventilador empuja al globo hacia donde mira.','Uno abajo lo saca de debajo del techo; otro arriba lo lleva hasta la estrella.'],[P('fan',50,500),P('fan',350,280)]],
+ [['La bocha es pesada: si cae sobre el botón, se abre la tapa del balde.','Hacé que la bocha ruede por tablas hasta el botón de la izquierda.'],[P('plank',460,280,-r),P('plank',300,440,-r)]],
+ [['Las cintas llevan la pelota hacia donde apuntan las flechas.','Una cinta en cada repisa.'],[P('belt',160,235),P('belt',440,405)]],
+ [['El ratón no salta paredes, pero camina por cualquier tabla.','Dos tablas en forma de techo, por encima de la pared.'],[P('plank',370,268,r),P('plank',530,268,-r)]],
+ [['El rayo va derecho hasta que choca. Un espejo lo hace doblar.','Un espejo lo sube y otro lo manda derecho hacia la soga.'],[P('mirror',300,500,q),P('mirror',300,140,q)]],
+ [['El receptor está abajo a la izquierda. El rayo tiene que llegar hasta ahí.','Un espejo arriba manda el rayo para abajo y otro abajo lo manda al receptor.'],[P('mirror',260,60,q),P('mirror',260,545,q)]],
+ [['Los globos suben solos. La vela revienta lo que la toca.','La vela revienta uno; dos tablas inclinadas llevan los otros dos hasta las púas.'],[P('candle',200,250),P('plank',430,150,-.35),P('plank',630,150,.35)]],
+ [['Si el ratón pisa el botón, se prende el láser.','Un puente para el ratón y un espejo abajo que mande el rayo a la soga.'],[P('plank',330,193),P('mirror',600,520,r)]],
+ [['El ratón se queda quieto mientras come el queso.','El ratón pisa un botón al lado del queso; dos espejos llevan el rayo a la soga de la jaula.'],[P('cheese',700,569),P('button',650,575),P('mirror',300,80,m),P('mirror',300,200,m)]],
+ [['Solo una explosión rompe los ladrillos.','La bomba va en la rampa, cerca de los ladrillos, con una vela al lado que le prenda la mecha.'],[P('bomb',345,337),P('candle',370,341)]],
+ [['El imán tira de la bolita de acero.','Una tabla la hace pasar por debajo del muro y el imán la sube hasta la estrella.'],[P('plank',300,260,r),P('magnet',590,170)]],
+ [['La rueda da energía cuando entra un ratón.','Poné la rueda donde termina la repisa del ratón.'],[P('wheel',250,165)]],
+ [['Si se quema la soga, la bocha cae.','La vela quema la soga, una tabla desvía la bocha y la bocha cae sobre un botón que hace pegar al guante.'],[P('candle',630,60),P('plank',640,170,.3927),P('button',780,575)]],
+ [['El receptor prende la lamparita y el guante al mismo tiempo.','Dos espejos suben el rayo por encima de la pared; las púas esperan al globo arriba a la derecha.'],[P('mirror',85,560,q),P('mirror',85,420,q),P('target',500,420),P('spikes',900,200)]]];
+ S.forEach(([tips,sol],i)=>Object.assign(LEVELS[i],{tips,sol}));}
+const $=id=>document.getElementById(id);
+const cv=$('c');let ctx=cv.getContext('2d');
+const KEY='taller-v4';let save={done:[],parts:{}};
+try{const v4=localStorage.getItem(KEY);if(v4)save=Object.assign(save,JSON.parse(v4));else{const o=JSON.parse(localStorage.getItem('taller-v3')||'{}');save.done=(o.done||[]).filter(i=>i<17);for(const k in o.parts||{})if(+k<17)save.parts[k]=o.parts[k]}}catch(e){}
+const store=()=>{try{save.parts[li]=parts;localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let hintN=0,li=0,parts=[],mode='build',sel=-1,hold=null,holdA=0,ghost=null,drag=null,engine=null,ents=[],won=false,bounces=[],belts=[],pops=[],G=[],t=0,scale=1;
+
+/* ---------- dibujo ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function shade(c,fill,edge){ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=edge;ctx.stroke()}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7)}
+function line(pts,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}
+function flame(x,y,s){const k=1+Math.sin(t*.5+x*3)*.1;ctx.save();ctx.translate(x,y);ctx.scale(s,s*k);ctx.beginPath();ctx.moveTo(0,-16);ctx.bezierCurveTo(10,-5,9,7,0,8);ctx.bezierCurveTo(-9,7,-10,-5,0,-16);ctx.fillStyle='#ff7a1a';ctx.fill();ctx.beginPath();ctx.moveTo(0,-7);ctx.bezierCurveTo(5,-1,5,6,0,7);ctx.bezierCurveTo(-5,6,-5,-1,0,-7);ctx.fillStyle='#ffe066';ctx.fill();ctx.restore()}
+function powerDot(x,y){ctx.fillStyle='#e8452c';circ(x,y,4);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText('⚡',x,y+2.5)}
+const CURVE=(f)=>{const p=[];for(let i=0;i<=8;i++){const th=PI/2+i*PI/16;p.push([(40+80*Math.cos(th))*f,-40+80*Math.sin(th)])}return p};
+const FUN=[[[-58,-34],[-22,28]],[[58,-34],[22,28]]];
+function draw(k,x,y,a,o={}){
+ ctx.save();ctx.translate(x,y);
+ if(k!=='seesaw'&&k!=='mouse')ctx.rotate(a||0);
+ if(o.ghost)ctx.globalAlpha=.55;
+ const s=SPEC[k]||{},f=o.f||1;
+ if(k==='wall'){rr(-o.w/2,-o.h/2,o.w,o.h,3);shade(0,'#59656a','#3b4447');ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(-o.w/2+2,-o.h/2+2,o.w-4,2.5)}
+ else if(k==='bricks'){rr(-o.w/2,-o.h/2,o.w,o.h,2);shade(0,'#b5553a','#7a3320');ctx.strokeStyle='#e8c9a8';ctx.lineWidth=1.2;for(let yy=-o.h/2+12,r=0;yy<o.h/2;yy+=12,r++){ctx.beginPath();ctx.moveTo(-o.w/2+1,yy);ctx.lineTo(o.w/2-1,yy);ctx.stroke()}for(let yy=-o.h/2,r=0;yy<o.h/2;yy+=12,r++){for(let xx=-o.w/2+(r%2?8:16);xx<o.w/2;xx+=16){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,Math.min(yy+12,o.h/2));ctx.stroke()}}}
+ else if(k==='plank'){rr(-75,-7,150,14,4);shade(0,'#c98a4b','#7a4f26');ctx.strokeStyle='rgba(122,79,38,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-60,-1);ctx.lineTo(30,-1);ctx.moveTo(-20,3);ctx.lineTo(55,3);ctx.stroke();ctx.fillStyle='#7a4f26';for(const px of[-62,62]){circ(px,0,2.2);ctx.fill()}}
+ else if(k==='tramp'){ctx.strokeStyle='#2b2b2b';ctx.lineWidth=2.5;ctx.beginPath();for(let i=-36;i<=36;i+=18){ctx.moveTo(i,-2);for(let j=0;j<4;j++)ctx.lineTo(i+(j%2?4:-4),j*3+1)}ctx.stroke();rr(-45,-8,90,6,3);shade(0,'#e8452c','#9c2716');rr(-45,6,90,4,2);shade(0,'#3a3a3a','#222')}
+ else if(k==='fan'){ctx.scale(f,1);rr(-22,-22,30,44,8);shade(0,'#2f8f83','#1b5c54');ctx.save();ctx.translate(10,0);ctx.scale(.35,1);ctx.rotate(o.on&&o.run?t*.5:0);ctx.fillStyle='#e9f3f0';for(let i=0;i<3;i++){ctx.rotate(2.094);ctx.beginPath();ctx.ellipse(0,-10,5,10,0,0,7);ctx.fill()}ctx.restore();ctx.fillStyle='#1b5c54';ctx.fillRect(6,-20,3,40);
+  if(o.on&&o.run){ctx.strokeStyle='rgba(47,143,131,.35)';ctx.lineWidth=2;for(let i=0;i<4;i++){const d=((t*4+i*70)%280)+30;ctx.beginPath();ctx.moveTo(d,-24+i*16);ctx.lineTo(d+26,-24+i*16);ctx.stroke()}}
+  else if(!o.on)powerDot(-8,-12)}
+ else if(k==='belt'){rr(-80,-8,160,16,8);shade(0,'#2f3437','#16191b');ctx.save();rr(-74,-6,148,12,6);ctx.clip();ctx.strokeStyle=o.on?'#9aa3a9':'#5d666c';ctx.lineWidth=2.5;const off=o.on&&o.run?((t*2*f)%20+20)%20:0;for(let i=-100;i<100;i+=20){ctx.beginPath();ctx.moveTo(i+off-3*f,-4);ctx.lineTo(i+off+3*f,0);ctx.lineTo(i+off-3*f,4);ctx.stroke()}ctx.restore();for(const px of[-72,72]){circ(px,0,6);shade(0,'#b8c0c6','#59656a')}if(!o.on)powerDot(0,-13)}
+ else if(k==='curve'){const p=CURVE(f);line(p,12,'#4d6470');line(p,7,'#a9bcc6')}
+ else if(k==='funnel'){for(const sg of FUN){line(sg,12,'#4d6470');line(sg,7,'#a9bcc6')}}
+ else if(k==='seesaw'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-22,32);ctx.lineTo(22,32);ctx.closePath();shade(0,'#59656a','#3b4447');ctx.rotate(a||0);rr(-90,-6,180,12,4);shade(0,'#d9a441','#8a6420');rr(-92,-20,8,16,2);shade(0,'#d9a441','#8a6420');rr(84,-20,8,16,2);shade(0,'#d9a441','#8a6420');ctx.fillStyle='#3b4447';circ(0,0,4);ctx.fill()}
+ else if(k==='domino'){rr(-6,-28,12,56,3);shade(0,'#fbf7ec','#3a3a3a');ctx.fillStyle='#3a3a3a';ctx.fillRect(-5,-1,10,2);for(const py of[-18,-10,10,18]){circ(0,py,1.8);ctx.fill()}}
+ else if(k==='ball'){circ(0,0,14);shade(0,'#e8452c','#9c2716');ctx.save();ctx.clip();ctx.strokeStyle='#fff3e0';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,24,22,PI*1.15,PI*1.85);ctx.stroke();ctx.restore();ctx.fillStyle='rgba(255,255,255,.55)';circ(-5,-6,3.5);ctx.fill()}
+ else if(k==='bouncy'){circ(0,0,13);shade(0,'#c6e04a','#7d9417');ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-16,0,12,-.9,.9);ctx.stroke();ctx.beginPath();ctx.arc(16,0,12,PI-.9,PI+.9);ctx.stroke()}
+ else if(k==='bowl'){circ(0,0,22);shade(0,'#2c3346','#141826');ctx.fillStyle='#0b0d14';for(const[hx,hy]of[[-6,-8],[3,-10],[-2,0]]){circ(hx,hy,2.8);ctx.fill()}ctx.fillStyle='rgba(255,255,255,.18)';circ(-9,-10,5);ctx.fill()}
+ else if(k==='steel'){circ(0,0,12);shade(0,'#aab4bc','#5d666c');ctx.fillStyle='rgba(255,255,255,.75)';circ(-4,-4,3.5);ctx.fill()}
+ else if(k==='balloon'){ctx.rotate(-(a||0));ctx.strokeStyle='#6b5a40';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,22);ctx.quadraticCurveTo(7,34,0,46);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,19,22,0,0,7);shade(0,'#f2a03d','#b26b15');ctx.fillStyle='#b26b15';ctx.beginPath();ctx.moveTo(-3,24);ctx.lineTo(3,24);ctx.lineTo(0,20);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(-7,-8,4,7,.4,0,7);ctx.fill()}
+ else if(k==='mouse'){ctx.scale(f,1);const lg=o.run&&!o.eat?Math.sin(t*.6)*3:0;ctx.strokeStyle='#6d7278';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(-8+lg,10);ctx.moveTo(6,6);ctx.lineTo(6-lg,10);ctx.stroke();ctx.strokeStyle='#d98c9a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-15,2);ctx.quadraticCurveTo(-26,-2,-30,-10);ctx.stroke();ctx.beginPath();ctx.ellipse(-2,1,15,8,0,0,7);shade(0,'#a7adb3','#6d7278');circ(11,-2+(o.eat?Math.sin(t*.8)*1.5:0),7);shade(0,'#a7adb3','#6d7278');circ(8,-9,4.5);shade(0,'#f2b8c2','#6d7278');ctx.fillStyle='#1d1d1d';circ(14,-3,1.6);ctx.fill();ctx.fillStyle='#e07a8c';circ(18,-1,2);ctx.fill()}
+ else if(k==='cheese'){ctx.beginPath();ctx.moveTo(-17,10);ctx.lineTo(17,10);ctx.lineTo(17,-6);ctx.lineTo(-17,4);ctx.closePath();shade(0,'#ffd166','#c48a00');ctx.fillStyle='#e0a800';for(const[cx,cy,r]of[[-6,6,2.5],[6,3,3],[12,6,2]]){circ(cx,cy,r);ctx.fill()}}
+ else if(k==='wheel'){line([[-20,30],[0,0],[20,30]],5,'#59656a');ctx.save();ctx.rotate(o.spin||0);circ(0,0,27);ctx.strokeStyle='#8a6420';ctx.lineWidth=4;ctx.stroke();ctx.lineWidth=1.5;for(let i=0;i<12;i++){const an=i*PI/6;ctx.beginPath();ctx.moveTo(Math.cos(an)*6,Math.sin(an)*6);ctx.lineTo(Math.cos(an)*26,Math.sin(an)*26);ctx.stroke()}ctx.restore();if(o.on){ctx.save();ctx.translate(0,14);ctx.scale(.6,.6);draw('mouse',0,0,0,{run:1,f:1});ctx.restore()}ctx.fillStyle='#3b4447';circ(0,0,4);ctx.fill()}
+ else if(k==='button'){rr(-34,-2,68,10,3);shade(0,'#59656a','#3b4447');rr(-24,o.pressed?-4:-11,48,o.pressed?4:10,4);shade(0,o.pressed?'#7fdc9a':'#e8452c',o.pressed?'#2f8f54':'#9c2716')}
+ else if(k==='target'){rr(-15,-15,30,30,4);shade(0,'#3b4447','#22292c');circ(0,0,8);shade(0,o.on?'#7fdc9a':'#c0392b','#22292c');ctx.strokeStyle='#ffd166';ctx.lineWidth=1.5;circ(0,0,12);ctx.stroke()}
+ else if(k==='laser'){ctx.scale(f,1);rr(-20,-11,36,22,4);shade(0,'#3b4447','#22292c');rr(14,-6,8,12,2);shade(0,'#59656a','#22292c');ctx.fillStyle=o.on?'#ff3b3b':'#7a3030';circ(22,0,3.5);ctx.fill();ctx.fillStyle='#ffd166';ctx.fillRect(-14,-5,10,3);if(!o.on)powerDot(-10,4)}
+ else if(k==='mirror'){rr(-35,-4,70,8,2);shade(0,'#dfe9f1','#6d7a86');ctx.fillStyle='#6d7a86';ctx.fillRect(-33,2,66,2);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-20,-2,14,1.5)}
+ else if(k==='candle'){rr(-7,-18,14,36,3);shade(0,'#f5efe2','#bfb39c');ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(2,-16,3,32);line([[0,-18],[0,-23]],1.5,'#3a3a3a');if(o.lit)flame(0,-27,.85)}
+ else if(k==='fire'){ctx.save();ctx.rotate(.22);rr(-25,-4,50,9,4);shade(0,'#8a5a2b','#5a3a1a');ctx.rotate(-.44);rr(-25,-4,50,9,4);shade(0,'#9a6a35','#5a3a1a');ctx.restore();ctx.fillStyle='#59656a';for(const sx of[-24,-12,12,24]){circ(sx,6,4);ctx.fill()}flame(0,-14,1.6)}
+ else if(k==='spikes'){rr(-30,1,60,6,2);shade(0,'#59656a','#3b4447');ctx.beginPath();for(let i=-30;i<30;i+=10){ctx.moveTo(i,1);ctx.lineTo(i+5,-7);ctx.lineTo(i+10,1)}shade(0,'#cfd8de','#59656a')}
+ else if(k==='rocket'){ctx.scale(f,1);if(o.lit){ctx.save();ctx.translate(-30,0);ctx.rotate(-PI/2);flame(0,0,1);ctx.restore()}else if(o.fuel!==0)line([[-21,0],[-27,-3],[-30,2]],1.5,'#6b5a40');
+  ctx.fillStyle='#e8452c';ctx.beginPath();ctx.moveTo(-20,-7);ctx.lineTo(-27,-13);ctx.lineTo(-12,-7);ctx.moveTo(-20,7);ctx.lineTo(-27,13);ctx.lineTo(-12,7);ctx.fill();rr(-21,-7,36,14,6);shade(0,'#f4f4f4','#6d7278');ctx.beginPath();ctx.moveTo(14,-7);ctx.lineTo(25,0);ctx.lineTo(14,7);ctx.closePath();shade(0,'#e8452c','#9c2716');circ(3,0,3.2);shade(0,'#7cc6f2','#3b6f8f')}
+ else if(k==='bomb'){ctx.rotate(-(a||0));const fl=o.fuse==null?1:Math.max(0,o.fuse/80);line([[8,-11],[12,-17],[12+6*fl,-21-3*fl]],2,'#6b5a40');circ(0,0,15);shade(0,'#23262b','#0b0d0f');rr(3,-15,9,6,2);shade(0,'#59656a','#22292c');ctx.fillStyle='rgba(255,255,255,.25)';circ(-5,-5,4);ctx.fill();if(o.fuse!=null){ctx.fillStyle=t%4<2?'#ffe066':'#ff7a1a';circ(12+6*fl,-21-3*fl,3.5);ctx.fill()}}
+ else if(k==='cage'){line([[-45,44],[-45,-40],[45,-40],[45,44]],7,'#59656a');ctx.strokeStyle='#8794a0';ctx.lineWidth=2.5;for(let xx=-33;xx<=33;xx+=11){ctx.beginPath();ctx.moveTo(xx,-40);ctx.lineTo(xx,44);ctx.stroke()}line([[-45,-40],[45,-40]],8,'#3b4447');rr(-8,-52,16,10,4);shade(0,'#59656a','#3b4447')}
+ else if(k==='hook'){rr(-13,-6,26,8,2);shade(0,'#59656a','#3b4447');line([[0,2],[0,8],[-4,12]],2.5,'#3b4447')}
+ else if(k==='magnet'){ctx.lineCap='butt';ctx.strokeStyle='#c0392b';ctx.lineWidth=12;ctx.beginPath();ctx.arc(0,-2,13,PI,0,true);ctx.stroke();ctx.strokeStyle='#d9534a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-13,-2);ctx.lineTo(-13,8);ctx.moveTo(13,-2);ctx.lineTo(13,8);ctx.stroke();ctx.fillStyle='#cfd8de';ctx.fillRect(-19,8,12,8);ctx.fillRect(7,8,12,8);
+  if(o.on&&o.run){ctx.strokeStyle='rgba(192,57,43,.3)';ctx.lineWidth=1.5;for(let i=0;i<3;i++){const r=((t*1.5+i*30)%90)+20;circ(0,12,r);ctx.stroke()}}if(!o.on)powerDot(0,-2)}
+ else if(k==='glove'){ctx.scale(f,1);const ex=o.punch>0?Math.sin((18-o.punch)/18*PI)*70:0;rr(-18,-15,22,30,4);shade(0,'#59656a','#3b4447');ctx.strokeStyle='#8794a0';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=8;i++)ctx.lineTo(4+(ex+8)*i/8,i%2?-5:5);ctx.stroke();ctx.save();ctx.translate(14+ex,0);ctx.beginPath();ctx.ellipse(0,0,12,11,0,0,7);shade(0,'#e8452c','#9c2716');rr(-14,-6,6,12,2);shade(0,'#f4f4f4','#9c2716');ctx.restore();if(!o.on&&!o.ghost)powerDot(-8,-8)}
+ else if(k==='bulb'){if(o.on){ctx.fillStyle='rgba(255,209,102,.35)';circ(0,-6,26+Math.sin(t*.3)*2);ctx.fill()}circ(0,-6,12);shade(0,o.on?'#ffe066':'#eef3f5','#8794a0');rr(-7,6,14,12,2);shade(0,'#8794a0','#59656a');line([[-3,-4],[0,0],[3,-4]],1.2,o.on?'#c48a00':'#8794a0')}
+ else if(k==='bucket'){ctx.beginPath();ctx.moveTo(-54,-78);ctx.lineTo(-44,0);ctx.lineTo(44,0);ctx.lineTo(54,-78);ctx.lineTo(46,-78);ctx.lineTo(38,-8);ctx.lineTo(-38,-8);ctx.lineTo(-46,-78);ctx.closePath();shade(0,'#8aa1ad','#4d6470');ctx.fillStyle='rgba(77,100,112,.13)';ctx.fillRect(-40,-76,80,68);line([[-49,-40],[49,-40]],2,'#4d6470')}
+ else if(k==='door'){ctx.save();rr(-o.w/2,-o.h/2,o.w,o.h,2);ctx.clip();ctx.fillStyle='#f6c945';ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h);ctx.fillStyle='#2b2b2b';for(let i=-o.w/2-10;i<o.w/2;i+=16){ctx.beginPath();ctx.moveTo(i,o.h/2);ctx.lineTo(i+8,-o.h/2);ctx.lineTo(i+16,-o.h/2);ctx.lineTo(i+8,o.h/2);ctx.fill()}ctx.restore()}
+ else if(k==='star'){const p=1+Math.sin(t/14)*.06;ctx.scale(p,p);ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?11:26,an=i*PI/5-PI/2;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.closePath();shade(0,'#ffd166','#c48a00')}
+ if(o.sel){ctx.setLineDash([5,4]);ctx.strokeStyle='#e8452c';ctx.lineWidth=2;if(k==='seesaw'||k==='mouse')ctx.rotate(a||0);ctx.beginPath();if(s.r)circ(0,0,s.r+6);else ctx.rect(-s.w/2-6,-s.h/2-6,s.w+12,s.h+12);ctx.stroke()}
+ ctx.restore();
+}
+function drawRope(x1,y1,x2,y2,hook){line([[x1,y1],[x2,y2]],3,'#8a6420');ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);if(!hook){rr(x1-12,y1-5,24,8,2);shade(0,'#59656a','#3b4447')}}
+/* qué ata cada gancho (antes de correr) */
+function hookTarget(h,list){let best=null,bd=281;for(const q of list){if(!DYN.has(q.t))continue;const dy=q.y-h.y,dx=Math.abs(q.x-h.x);if(dy>10&&dy<bd&&dx<34){bd=dy;best=q}}return best}
+const asDefs=()=>[...LEVELS[li].fixed,...parts.map(p=>({...p,t:p.type}))];
+function render(){
+ const L=LEVELS[li];ctx.setTransform(1,0,0,1,0,0);const dpr=devicePixelRatio||1;
+ ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
+ ctx.fillStyle='#f4ead3';ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(120,100,70,.16)';
+ for(let x=20;x<W;x+=40)for(let y=20;y<H;y+=40){circ(x,y,2);ctx.fill()}
+ ctx.fillStyle='#7a5a3a';ctx.fillRect(0,FL,W,H-FL);ctx.fillStyle='#9a7650';ctx.fillRect(0,FL,W,4);
+ if(mode==='build'){
+  const defs=asDefs();
+  for(const d of L.fixed)if(d.t==='rope'){const g=L.fixed.find(q=>q.id===d.to);drawRope(d.x,d.y,g.x,g.y)}
+  for(const d of defs)if(d.t==='hook'){const g=hookTarget(d,defs);if(g)drawRope(d.x,d.y+6,g.x,g.y,1);else{ctx.setLineDash([4,5]);line([[d.x,d.y+6],[d.x,d.y+60]],1.5,'rgba(138,100,32,.5)');ctx.setLineDash([])}}
+  for(const d of L.fixed)if(d.t!=='rope')draw(d.t,d.x,d.t==='bucket'?FL:d.y,d.a,{w:d.w,h:d.h,f:d.f,on:!d.power&&d.on!==false,lit:d.lit!==false});
+  parts.forEach((p,i)=>draw(p.type,p.x,p.y,p.a,{f:p.f,on:p.pw!=='btn'&&p.type!=='glove',lit:true,sel:i===sel}));
+  const sol=L.sol||[],ng=Math.max(0,hintN-(L.tips||[]).length);
+  for(let i=0;i<Math.min(ng,sol.length);i++){const q=sol[i],pul=.5+.5*Math.sin(t*.12);ctx.save();ctx.globalAlpha=.35+.25*pul;draw(q.type,q.x,q.y,q.a||0,{f:q.f||1,on:true,lit:true});ctx.restore();
+   ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#d99a00';ctx.lineWidth=2.5;circ(q.x,q.y,(SPEC[q.type].r||Math.max(SPEC[q.type].w||40,SPEC[q.type].h||40)/2)+12);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#e8c547';circ(q.x+26,q.y-26,12);ctx.fill();ctx.fillStyle='#3a2e08';ctx.font='700 14px Fredoka,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,q.x+26,q.y-25);ctx.restore()}
+  if(hold&&ghost)draw(hold,ghost.x,ghost.y,holdA,{ghost:1,on:true,lit:true,f:1});
+ }else{
+  for(const e of ents)if(e.k==='rope'&&!e.gone){const q=e.tgt.body.position;drawRope(e.d.x,e.d.y+(e.hook?6:0),q.x,q.y,e.hook)}
+  for(const e of ents){if(e.gone||e.k==='goalS'||e.k==='bound'||e.k==='rope')continue;const b=e.body;
+   if(e.k==='bucket'){draw('bucket',e.d.x,FL,0);continue}
+   let x=b.position.x,y=b.position.y;if(e.off){const p=loc(b,e.off.x,e.off.y);x=p.x;y=p.y}else if(b.isStatic){x=e.d.x;y=e.d.y}
+   draw(e.k,x,y,b.angle,{w:e.d.w,h:e.d.h,f:e.k==='mouse'?e.dir:e.d.f,on:e.on,lit:e.lit,fuel:e.fuel,fuse:e.fuse,run:1,pressed:e.pressed,punch:e.punch,eat:e.eat,spin:e.on?t*.3:0})}
+  for(const e of ents)if(e.segs){for(const[lw,c]of[[7,'rgba(255,59,59,.28)'],[2.2,'#ff3b3b']])line([],lw,c),ctx.beginPath(),e.segs.forEach(s=>{ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3])}),ctx.strokeStyle=c,ctx.lineWidth=lw,ctx.stroke();const z=e.segs[e.segs.length-1];ctx.fillStyle='rgba(255,220,120,.9)';circ(z[2],z[3],3+Math.sin(t)*1.2);ctx.fill()}
+  pops=pops.filter(p=>t-p.t0<(p.big?36:24));for(const p of pops){const g=t-p.t0,L2=p.big?36:24,al=1-g/L2;
+   if(p.big){ctx.fillStyle=`rgba(255,170,60,${al*.5})`;circ(p.x,p.y,20+g*4.5);ctx.fill()}
+   ctx.strokeStyle=p.burn||p.big?`rgba(255,122,26,${al})`:`rgba(232,69,44,${al})`;ctx.lineWidth=p.big?4:2;for(let i=0;i<8;i++){const an=i*PI/4,k=p.big?3:1,r1=(6+g*1.2)*k,r2=(12+g*1.8)*k;ctx.beginPath();ctx.moveTo(p.x+Math.cos(an)*r1,p.y+Math.sin(an)*r1);ctx.lineTo(p.x+Math.cos(an)*r2,p.y+Math.sin(an)*r2);ctx.stroke()}}
+ }
+}
+
+/* ---------- física ---------- */
+const add=b=>Composite.add(engine.world,b);
+const loc=(b,lx,ly)=>{const c=Math.cos(b.angle),s=Math.sin(b.angle);return{x:b.position.x+lx*c-ly*s,y:b.position.y+lx*s+ly*c}};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function bound(b){const e={k:'bound',d:{},body:b};b.plugin.ent=e;ents.push(e);add(b)}
+function segs2body(d,segs){const c=Math.cos(d.a||0),s=Math.sin(d.a||0),T=([x,y])=>({x:d.x+x*c-y*s,y:d.y+x*s+y*c});
+ const ps=segs.map(([p,q])=>{const A=T(p),B=T(q);return Bodies.rectangle((A.x+B.x)/2,(A.y+B.y)/2,Math.hypot(B.x-A.x,B.y-A.y)+8,10,{isStatic:true,angle:Math.atan2(B.y-A.y,B.x-A.x),friction:.02})});
+ return Body.create({parts:ps,isStatic:true})}
+function mk(d,k,ropes){
+ const e={k,d,id:d.id},st={isStatic:true,angle:d.a||0};let b;
+ if(k==='wall'||k==='door'||k==='bricks')b=Bodies.rectangle(d.x,d.y,d.w,d.h,{...st,friction:.1});
+ else if(k==='plank')b=Bodies.rectangle(d.x,d.y,150,14,{...st,friction:.02});
+ else if(k==='tramp')b=Bodies.rectangle(d.x,d.y,90,16,st);
+ else if(k==='fan'){b=Bodies.rectangle(d.x,d.y,44,44,st);e.on=!d.power&&d.on!==false}
+ else if(k==='belt'){b=Bodies.rectangle(d.x,d.y,160,16,{...st,friction:.6});e.on=!d.power}
+ else if(k==='curve'){const p=CURVE(d.f||1);b=segs2body(d,p.slice(1).map((q,i)=>[p[i],q]))}
+ else if(k==='funnel')b=segs2body(d,FUN);
+ else if(k==='mirror')b=Bodies.rectangle(d.x,d.y,70,8,st);
+ else if(k==='target')b=Bodies.rectangle(d.x,d.y,30,30,st);
+ else if(k==='candle'){b=Bodies.rectangle(d.x,d.y,14,36,st);e.lit=d.lit!==false}
+ else if(k==='fire'){b=Bodies.rectangle(d.x,d.y,50,14,st);e.lit=true}
+ else if(k==='spikes')b=Bodies.rectangle(d.x,d.y,60,14,st);
+ else if(k==='laser'){b=Bodies.rectangle(d.x,d.y,40,22,st);e.on=!d.power}
+ else if(k==='magnet'){b=Bodies.rectangle(d.x,d.y,40,36,st);e.on=!d.power}
+ else if(k==='glove'){b=Bodies.rectangle(d.x,d.y,36,30,st);e.on=false;e.punch=0}
+ else if(k==='bulb'){b=Bodies.rectangle(d.x,d.y,26,40,st);e.on=false}
+ else if(k==='button')b=Bodies.rectangle(d.x,d.y,68,10,st);
+ else if(k==='hook')b=Bodies.rectangle(d.x,d.y,26,12,{isStatic:true,isSensor:true});
+ else if(k==='wheel'){b=Bodies.circle(d.x,d.y,28,{isStatic:true,isSensor:true});e.on=false}
+ else if(k==='domino')b=Bodies.rectangle(d.x,d.y,12,56,{angle:d.a||0,density:.003,friction:.1,frictionStatic:.5,restitution:0});
+ else if(k==='ball')b=Bodies.circle(d.x,d.y,14,{density:.0015,restitution:.35,friction:.01,frictionAir:.002});
+ else if(k==='bouncy')b=Bodies.circle(d.x,d.y,13,{density:.0015,restitution:.92,friction:.01,frictionAir:.001});
+ else if(k==='bowl')b=Bodies.circle(d.x,d.y,22,{density:.01,restitution:.05,friction:.05});
+ else if(k==='steel')b=Bodies.circle(d.x,d.y,12,{density:.012,restitution:.1,friction:.02});
+ else if(k==='bomb'){b=Bodies.circle(d.x,d.y,15,{density:.003,restitution:.2,friction:.05});e.fuse=null}
+ else if(k==='balloon')b=Bodies.circle(d.x,d.y,20,{density:.0004,restitution:.5,frictionAir:.03,friction:0,frictionStatic:0});
+ else if(k==='mouse'){b=Bodies.rectangle(d.x,d.y,34,18,{chamfer:{radius:8},friction:.2,density:.002});Body.setInertia(b,Infinity);e.dir=d.f||1;e.stuck=0;e.lx=d.x;e.eat=0}
+ else if(k==='rocket'){b=Bodies.rectangle(d.x,d.y,46,16,{angle:d.a||0,density:.002,frictionAir:.01,chamfer:{radius:6}});e.fuel=170}
+ else if(k==='cage'){const o={density:.004,friction:.3};b=Body.create({parts:[Bodies.rectangle(d.x,d.y-40,98,8,o),Bodies.rectangle(d.x-45,d.y+2,8,88,o),Bodies.rectangle(d.x+45,d.y+2,8,88,o)]});e.off={x:d.x-b.position.x,y:d.y-b.position.y};Body.setAngle(b,d.a||0)}
+ else if(k==='star'){b=Bodies.circle(d.x,d.y,30,{isStatic:true,isSensor:true});e.gref=d}
+ else if(k==='cheese'){b=Bodies.rectangle(d.x,d.y,34,22,{isStatic:true,isSensor:true});if(d.target)e.gref=d}
+ else if(k==='rope'){ropes.push(d);return}
+ else if(k==='seesaw'){
+  const o={density:.003,friction:.3};
+  b=Body.create({parts:[Bodies.rectangle(d.x,d.y,180,12,o),Bodies.rectangle(d.x-88,d.y-14,8,16,o),Bodies.rectangle(d.x+88,d.y-14,8,16,o)]});
+  const off={x:d.x-b.position.x,y:d.y-b.position.y};
+  Body.setAngle(b,d.a||0);const c=Math.cos(d.a||0),s=Math.sin(d.a||0);
+  add(Constraint.create({pointA:{x:d.x,y:d.y},bodyB:b,pointB:{x:off.x*c-off.y*s,y:off.x*s+off.y*c},stiffness:1,length:0}));
+  bound(Bodies.fromVertices(d.x,d.y+23,[[{x:0,y:-17},{x:-22,y:9},{x:22,y:9}]],{isStatic:true}));
+ }
+ else if(k==='bucket'){
+  const x=d.x;bound(Bodies.rectangle(x-48,FL-39,8,80,{isStatic:true,angle:-.12}));bound(Bodies.rectangle(x+48,FL-39,8,80,{isStatic:true,angle:.12}));bound(Bodies.rectangle(x,FL-4,90,8,{isStatic:true}));
+  const g=Bodies.rectangle(x,FL-26,70,30,{isStatic:true,isSensor:true});
+  const ge={k:'goalS',d,gref:d,body:g};g.plugin.ent=ge;add(g);ents.push(e,ge);return;
+ }
+ e.body=b;b.plugin.ent=e;add(b);ents.push(e);
+}
+const entOf=b=>(b.parent||b).plugin.ent;
+function segDist(a,b,p){const vx=b.x-a.x,vy=b.y-a.y,l=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((p.x-a.x)*vx+(p.y-a.y)*vy)/l));return Math.hypot(a.x+vx*u-p.x,a.y+vy*u-p.y)}
+const remove=e=>{if(e.gone)return;e.gone=true;Composite.remove(engine.world,e.body)};
+function punch(e){e.punch=18;const b=e.body,f=e.d.f||1,dx=Math.cos(b.angle)*f,dy=Math.sin(b.angle)*f;
+ for(const q of ents){const qb=q.body;if(!qb||qb.isStatic||q.gone)continue;const rx=qb.position.x-b.position.x,ry=qb.position.y-b.position.y,al=rx*dx+ry*dy,pe=Math.abs(rx*dy-ry*dx);
+  if(al>0&&al<150&&pe<42){const s=13*Math.min(1,Math.sqrt(4/qb.mass)),v=qb.velocity;Body.setVelocity(qb,{x:v.x+dx*s,y:v.y+dy*s-1.5})}}}
+function activate(ch){for(const q of ents)if(q.d&&q.d.power===ch&&!q.powered){q.powered=true;if(q.k==='door')remove(q);else if(q.k==='glove'){q.on=true;punch(q)}else q.on=true}}
+function press(e){e.pressed=true;for(const id of e.d.opens||[]){const x=ents.find(q=>q.id===id);if(x)remove(x)}activate(e.d.id||'btn')}
+function burn(r){if(r.gone)return;r.gone=true;Composite.remove(engine.world,r.c);const q=r.tgt.body.position;pops.push({x:(r.d.x+q.x)/2,y:(r.d.y+q.y)/2,t0:t,burn:1})}
+function pop(e){if(e.gone)return;remove(e);pops.push({x:e.body.position.x,y:e.body.position.y,t0:t});for(const r of ents)if(r.k==='rope'&&r.tgt===e)burn(r)}
+function ignite(e){if(e.k==='balloon')pop(e);else if(e.k==='rope')burn(e);else if(e.k==='candle')e.lit=true;else if(e.k==='rocket'&&e.fuel>0)e.lit=true;else if(e.k==='bomb'&&e.fuse==null)e.fuse=80}
+function explode(e){remove(e);const p=e.body.position,R=170;pops.push({x:p.x,y:p.y,t0:t,big:1});
+ for(const q of ents){if(q.gone||q===e)continue;
+  if(q.k==='rope'){if(segDist(q.d,q.tgt.body.position,p)<R)burn(q);continue}
+  const b=q.body;if(!b)continue;const d=dist(b.position,p);
+  if(q.k==='bricks'){if(d<R+Math.max(q.d.w,q.d.h)/2)remove(q);continue}
+  if(d>R)continue;
+  if(q.k==='balloon'){pop(q);continue}
+  if(q.k==='bomb'){q.fuse=Math.min(q.fuse??12,12)}else if(q.k==='candle')q.lit=true;else if(q.k==='rocket')ignite(q);
+  if(!b.isStatic){const s=(1-d/R)*16*Math.min(1,Math.sqrt(4/b.mass)),dx=(b.position.x-p.x)/(d||1),dy=(b.position.y-p.y)/(d||1)-.3;Body.setVelocity(b,{x:b.velocity.x+dx*s,y:b.velocity.y+dy*s})}}}
+function ray(p,d,a,c){const ex=c.x-a.x,ey=c.y-a.y,den=d.x*ey-d.y*ex;if(Math.abs(den)<1e-9)return null;const wx=a.x-p.x,wy=a.y-p.y,tt=(wx*ey-wy*ex)/den,u=(wx*d.y-wy*d.x)/den;return tt>.01&&u>=0&&u<=1?tt:null}
+function cast(L){const b=L.body,f=L.d.f||1;let d={x:Math.cos(b.angle)*f,y:Math.sin(b.angle)*f},p={x:b.position.x+d.x*23,y:b.position.y+d.y*23};const segs=[];
+ for(let k=0;k<14;k++){let best=2000,hit=null,hn=null;
+  for(const e of ents){if(e===L||e.gone)continue;
+   if(e.k==='rope'){const tt=ray(p,d,{x:e.d.x,y:e.d.y+(e.hook?6:0)},e.tgt.body.position);if(tt!==null&&tt<best){best=tt;hit=e}continue}
+   const B=e.body;if(!B||B.isSensor)continue;
+   for(const part of B.parts.length>1?B.parts.slice(1):[B]){const v=part.vertices;for(let i=0;i<v.length;i++){const a=v[i],c=v[(i+1)%v.length],tt=ray(p,d,a,c);if(tt!==null&&tt<best){best=tt;hit=e;hn={x:-(c.y-a.y),y:c.x-a.x}}}}}
+  const q={x:p.x+d.x*best,y:p.y+d.y*best};segs.push([p.x,p.y,q.x,q.y]);if(!hit)break;
+  if(hit.k==='mirror'){const l=Math.hypot(hn.x,hn.y),nx=hn.x/l,ny=hn.y/l,dn=d.x*nx+d.y*ny;d={x:d.x-2*dn*nx,y:d.y-2*dn*ny};p={x:q.x+d.x*.5,y:q.y+d.y*.5};continue}
+  if(hit.k==='target'){if(!hit.on){hit.on=true;activate(hit.d.id||'btn')}}else ignite(hit);break}
+ return segs}
+function pairs(ev,start){
+ for(const p of ev.pairs){const A=entOf(p.bodyA),B=entOf(p.bodyB);if(!A||!B)continue;
+  for(const[X,Y]of[[A,B],[B,A]]){
+   if(X.gref){const g=G.find(q=>q.ref===X.gref);if(g&&g.ids.includes(Y.id)&&!g.got.includes(Y.id)){g.got.push(Y.id);if(g.got.length===g.ids.length)g.ok=true}}
+   if(!Y.body||Y.body.isStatic||Y.gone)continue;
+   if(X.k==='wheel'&&Y.k==='mouse'&&!X.on){X.on=true;remove(Y);activate(X.d.id||'btn');continue}
+   if((X.k==='spikes'||(X.k==='candle'&&X.lit)||X.k==='fire')&&Y.k==='balloon')pop(Y);
+   if((X.k==='candle'&&X.lit||X.k==='fire')&&Y.k==='bomb')ignite(Y);
+   if(X.k==='belt'&&X.on){const f=X.d.f||1;belts.push({b:Y.body,x:Math.cos(X.body.angle)*f,y:Math.sin(X.body.angle)*f})}
+   if(start&&X.k==='button'&&!X.pressed)press(X);
+   if(start&&X.k==='tramp'){const a=X.body.angle;let n={x:Math.sin(a),y:-Math.cos(a)};const r={x:Y.body.position.x-X.body.position.x,y:Y.body.position.y-X.body.position.y};if(r.x*n.x+r.y*n.y<0)n={x:-n.x,y:-n.y};const v=Y.body.velocity;bounces.push({b:Y.body,n,vin:Math.abs(v.x*n.x+v.y*n.y)})}
+  }}
+}
+function tick(){
+ const flames=[];
+ for(const e of ents){if(e.gone||!e.body)continue;const b=e.body;
+  if(e.k==='candle'&&e.lit)flames.push({...loc(b,0,-30),r:12});
+  else if(e.k==='fire')flames.push({...loc(b,0,-24),r:20});
+  else if(e.k==='rocket'&&e.lit)flames.push({...loc(b,-32*(e.d.f||1),0),r:12});}
+ for(const fl of flames)for(const e of ents){if(e.gone)continue;
+  if(e.k==='balloon'&&dist(e.body.position,fl)<fl.r+18)pop(e);
+  else if(e.k==='bomb'&&dist(e.body.position,fl)<fl.r+26)ignite(e);
+  else if(e.k==='candle'&&!e.lit&&dist(loc(e.body,0,-22),fl)<fl.r+8)e.lit=true;
+  else if(e.k==='rocket'&&!e.lit&&e.fuel>0&&dist(loc(e.body,-26*(e.d.f||1),0),fl)<fl.r+10)e.lit=true;
+  else if(e.k==='rope'&&segDist(e.d,e.tgt.body.position,fl)<fl.r)burn(e)}
+ for(const e of ents){if(e.k==='laser')e.segs=e.on&&!e.gone?cast(e):null}
+ const metals=ents.filter(q=>!q.gone&&q.body&&SPEC[q.k]?.metal);
+ const cheeses=ents.filter(q=>q.k==='cheese'&&!q.gone);
+ for(const e of ents){const b=e.body;if(!b||e.gone)continue;
+  if(e.k==='balloon')Body.applyForce(b,b.position,{x:0,y:-b.mass*.001*1.6});
+  else if(e.k==='bomb'&&e.fuse!=null){if(--e.fuse<=0)explode(e)}
+  else if(e.k==='glove'&&e.punch>0)e.punch--;
+  else if(e.k==='magnet'&&e.on){for(const q of metals){const qb=q.body,dx=b.position.x-qb.position.x,dy=b.position.y-qb.position.y,d=Math.hypot(dx,dy);if(d<300&&d>1){const F=qb.mass*.006*(1-d/300);Body.applyForce(qb,qb.position,{x:dx/d*F,y:dy/d*F})}}}
+  else if(e.k==='mouse'){const v=b.velocity;
+   if(e.eat>0){e.eat--;Body.setVelocity(b,{x:0,y:v.y});continue}
+   let ch=null,bd=460;for(const q of cheeses){if(q.gone)continue;const dx=q.body.position.x-b.position.x,dy=q.body.position.y-b.position.y;if(Math.abs(dy)<45&&Math.abs(dx)<bd){bd=Math.abs(dx);ch=q}}
+   if(ch){if(bd<22&&!ch.d.target){remove(ch);e.eat=170;continue}if(bd>5)e.dir=Math.sign(ch.body.position.x-b.position.x)}
+   if(Math.abs(v.y)<3){Body.setVelocity(b,{x:e.dir*2.2,y:v.y});if(Math.abs(b.position.x-e.lx)<.4){++e.stuck;if(e.stuck===6)Body.setVelocity(b,{x:e.dir*2.2,y:-4.5});if(e.stuck>20){e.dir*=-1;e.stuck=0}}else e.stuck=0}e.lx=b.position.x}
+  else if(e.k==='rocket'&&e.lit){const f=e.d.f||1;Body.applyForce(b,b.position,{x:Math.cos(b.angle)*f*b.mass*.0032,y:Math.sin(b.angle)*f*b.mass*.0032});if(--e.fuel<=0)e.lit=false}
+  else if(e.k==='fan'&&e.on){const f=e.d.f||1,dx=Math.cos(b.angle)*f,dy=Math.sin(b.angle)*f;
+   for(const q of ents){const qb=q.body;if(!qb||qb.isStatic||q.gone||q.k==='seesaw')continue;const rx=qb.position.x-b.position.x,ry=qb.position.y-b.position.y,al=rx*dx+ry*dy,pe=Math.abs(rx*dy-ry*dx);
+    if(al>15&&al<320&&pe<48){const F=.0013*(1-al/320*.6);Body.applyForce(qb,qb.position,{x:dx*F,y:dy*F})}}}}
+}
+function after(){
+ for(const q of bounces){const v=q.b.velocity,vn=v.x*q.n.x+v.y*q.n.y,nv=Math.max(q.vin,11);Body.setVelocity(q.b,{x:v.x-q.n.x*vn+q.n.x*nv,y:v.y-q.n.y*vn+q.n.y*nv})}bounces=[];
+ for(const q of belts){const v=q.b.velocity,al=v.x*q.x+v.y*q.y,dv=(3.6-al)*.3;Body.setVelocity(q.b,{x:v.x+q.x*dv,y:v.y+q.y*dv})}belts=[];
+ for(const g of G){if(g.ok)continue;
+  if(g.g==='pop')g.ok=!ents.some(e=>e.k==='balloon'&&!e.gone);
+  else if(g.g==='on')g.ok=!!ents.find(e=>e.id===g.id)?.on;
+  else if(g.g==='trap'){const m=ents.find(e=>e.id===g.id);if(m&&!m.gone)for(const c of ents){if(c.k!=='cage'||c.gone)continue;const cb=c.body,mp=m.body.position,bb=cb.bounds;if(Math.hypot(cb.velocity.x,cb.velocity.y)<.6&&mp.x>bb.min.x+8&&mp.x<bb.max.x-8&&mp.y>bb.min.y&&mp.y<bb.max.y+4)g.ok=true}}}
+ if(G.length&&!won&&G.every(g=>g.ok))win();
+ if(t%6===0)renderGoals();
+}
+function goalsOf(L){const out=[];for(const d of L.fixed)if(d.target&&WHERE[d.t]){const ids=[].concat(d.target),w=L.fixed.find(q=>q.id===ids[0])||{t:ids[0]};out.push({g:'reach',ref:d,ids,got:[],txt:ids.length>1?`Llevar ${ids.length===2?'las dos':'las '+ids.length} ${PL[w?.t]||'piezas'} ${WHERE[d.t]}`:`Llevar ${WHO[w?.t]||'la pieza'} ${WHERE[d.t]}`})}
+ for(const g of L.goals||[])out.push({...g,txt:g.g==='pop'?'Reventar todos los globos':g.g==='on'?'Prender la lamparita':g.g==='trap'?'Atrapar al ratón con la jaula':''});return out.map(g=>({...g,ok:false}))}
+function start(){
+ engine=Engine.create();engine.positionIterations=10;engine.velocityIterations=8;ents=[];won=false;bounces=[];belts=[];pops=[];
+ const L=LEVELS[li],S={isStatic:true},ropes=[];G=goalsOf(L);
+ for(const b of[Bodies.rectangle(W/2,FL+30,W+200,60,S),Bodies.rectangle(-30,H/2,60,H*3,S),Bodies.rectangle(W+30,H/2,60,H*3,S),Bodies.rectangle(W/2,-30,W+200,60,S)])bound(b);
+ for(const d of L.fixed)mk(d,d.t,ropes);
+ for(const p of parts){const d={...p};if(SPEC[p.type].pw&&p.pw==='btn'||p.type==='glove')d.power='btn';if(['button','target','wheel'].includes(p.type))d.id='btn';else d.id=p.type;mk(d,p.type,ropes)}
+ for(const d of ropes){const tg=ents.find(q=>q.id===d.to);if(!tg)continue;const c=Constraint.create({pointA:{x:d.x,y:d.y},bodyB:tg.body,stiffness:1,length:dist(d,tg.body.position)});add(c);ents.push({k:'rope',d,c,tgt:tg})}
+ for(const h of ents.filter(e=>e.k==='hook')){let best=null,bd=281;for(const q of ents){if(q.gone||!q.body||q.body.isStatic||!DYN.has(q.k))continue;const dy=q.body.position.y-h.d.y,dx=Math.abs(q.body.position.x-h.d.x);if(dy>10&&dy<bd&&dx<34){bd=dy;best=q}}
+  if(best){const a={x:h.d.x,y:h.d.y+6},c=Constraint.create({pointA:a,bodyB:best.body,stiffness:1,length:dist(a,best.body.position)});add(c);ents.push({k:'rope',d:h.d,c,tgt:best,hook:1})}}
+ Events.on(engine,'collisionStart',e=>pairs(e,1));Events.on(engine,'collisionActive',e=>pairs(e,0));
+ Events.on(engine,'beforeUpdate',tick);Events.on(engine,'afterUpdate',after);
+}
+function win(){won=true;renderGoals();if(!save.done.includes(li))save.done.push(li);store();renderLevels();const last=li===LEVELS.length-2;
+ setTimeout(()=>{if(mode!=='run')return;$('wt').textContent=last?'¡Taller completo!':'¡Funcionó!';$('wp').textContent=last?'Resolviste todos los niveles. Probá el taller libre.':'El invento hizo su trabajo.';$('next').textContent=LEVELS[li+1]?.free?'Ir al taller libre':'Siguiente nivel';$('win').classList.add('on')},800)}
+
+/* ---------- interfaz ---------- */
+const left=k=>(LEVELS[li].inv[k]||0)-parts.filter(p=>p.type===k).length;
+function renderLevels(){$('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===li?' on':''}${save.done.includes(i)?' done':''}" data-i="${i}" aria-label="${L.name}" title="${L.name}">${L.free?'Libre':i+1}</button>`).join('')}
+let lastG='';function renderGoals(){const L=LEVELS[li];const list=mode==='run'?G:goalsOf(L);const h=L.free?'':list.map(g=>`<span class="gl${g.ok?' ok':''}">${g.ok?'✓':'○'} ${g.txt}</span>`).join('');if(h!==lastG){$('goals').innerHTML=h;lastG=h}}
+const ICONY={fan:34,seesaw:18,fire:42,candle:34,rocket:26,cage:30,wheel:22,bulb:30,curve:30,hook:24,magnet:28,bomb:30};
+function renderInv(){
+ const L=LEVELS[li];$('inv').innerHTML=Object.keys(L.inv).map(k=>`<button class="it${hold===k?' hold':''}" data-k="${k}" title="${SPEC[k].desc}"${left(k)<=0||mode==='run'?' disabled':''}><canvas width="192" height="104"></canvas>${SPEC[k].name}${L.free?'':`<span class="n">${left(k)}</span>`}</button>`).join('');
+ for(const b of $('inv').querySelectorAll('.it')){const c=b.querySelector('canvas'),g=c.getContext('2d'),k=b.dataset.k,sv=ctx;ctx=g;
+  g.scale(2,2);const s=SPEC[k],sz=s.r?s.r*2+8:Math.max(s.w,s.h)+14,f=Math.min(1,80/sz);g.translate(48,ICONY[k]||26);g.scale(f,f);
+  try{draw(k,0,0,0,{on:true,lit:true,f:1})}finally{ctx=sv}}
+ const p=parts[sel];$('tools').classList.toggle('on',!!p&&mode==='build');$('fl').disabled=!(p&&SPEC[p.type].flip);$('pw').disabled=!(p&&SPEC[p.type].pw);
+ const sp=hold?SPEC[hold]:p?SPEC[p.type]:null;
+ $('desc').innerHTML=sp?`<b>${sp.name}.</b> ${sp.desc}${p&&!hold&&SPEC[p.type].pw?` <i>${p.pw==='btn'?'Ahora depende de un botón.':'Ahora está siempre prendido.'}</i>`:''}`:'';
+ $('status').textContent=mode==='run'?'El invento está funcionando. Apretá Detener para volver a armar.':hold?'Tocá el tablero para ponerla. Q / E la giran.':p?'Arrastrala o usá los botones de abajo.':'Elegí una pieza del cajón y tocá el tablero.';
+ $('run').textContent=mode==='run'?'■ Detener':'▶ Probar';$('clear').disabled=mode==='run'||!parts.length;renderGoals();renderTip();
+}
+function load(i){stop();li=i;parts=(save.parts[i]||[]).map(p=>({...p}));sel=-1;hold=null;hintN=0;const L=LEVELS[i];$('ln').textContent=(L.free?'':`Nivel ${i+1} · `)+L.name;$('lh').textContent=L.hint;renderLevels();renderInv()}
+function stop(){mode='build';engine=null;ents=[];G=[];$('win').classList.remove('on')}
+function toggleRun(){if(mode==='run'){stop()}else{mode='run';sel=-1;hold=null;start()}renderInv()}
+function pt(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
+const snap=v=>Math.round(v/5)*5,clampP=p=>({x:Math.max(10,Math.min(W-10,snap(p.x))),y:Math.max(10,Math.min(FL-6,snap(p.y)))});
+function hit(p,q){const s=SPEC[q.type],dx=p.x-q.x,dy=p.y-q.y;if(s.r)return Math.hypot(dx,dy)<s.r+8;const c=Math.cos(-q.a),sn=Math.sin(-q.a),lx=dx*c-dy*sn,ly=dx*sn+dy*c;return Math.abs(lx)<s.w/2+8&&Math.abs(ly)<s.h/2+10}
+cv.addEventListener('pointerdown',ev=>{if(mode!=='build')return;const p=pt(ev);
+ if(hold){if(left(hold)>0){parts.push({type:hold,...clampP(p),a:holdA,f:1});sel=parts.length-1;store()}if(left(hold)<=0||!LEVELS[li].free)hold=null;renderInv();return}
+ let i=-1;for(let j=parts.length-1;j>=0;j--)if(hit(p,parts[j])){i=j;break}
+ sel=i;if(i>=0){drag={dx:p.x-parts[i].x,dy:p.y-parts[i].y};cv.setPointerCapture(ev.pointerId)}renderInv()});
+cv.addEventListener('pointermove',ev=>{const p=pt(ev);ghost=clampP(p);if(drag&&parts[sel]){Object.assign(parts[sel],clampP({x:p.x-drag.dx,y:p.y-drag.dy}))}});
+cv.addEventListener('pointerup',()=>{if(drag)store();drag=null});
+cv.addEventListener('pointerleave',()=>{ghost=null});
+const rot=d=>{if(hold)holdA+=d*R15;else if(parts[sel]){parts[sel].a=Math.round((parts[sel].a+d*R15)*1e4)/1e4;store()}};
+const flip=()=>{const p=parts[sel];if(p&&SPEC[p.type].flip){p.f=-(p.f||1);store()}};
+const pwr=()=>{const p=parts[sel];if(p&&SPEC[p.type].pw){p.pw=p.pw==='btn'?'on':'btn';store();renderInv()}};
+const del=()=>{if(sel>=0){parts.splice(sel,1);sel=-1;store();renderInv()}};
+$('rl').onclick=()=>rot(-1);$('rr').onclick=()=>rot(1);$('fl').onclick=flip;$('pw').onclick=pwr;$('del').onclick=del;
+$('run').onclick=toggleRun;$('clear').onclick=()=>{parts=[];sel=-1;store();renderInv()};
+function renderTip(){const L=LEVELS[li],tips=L.tips||[],sol=L.sol||[],tot=tips.length+sol.length,b=$('tip'),x=$('tiptx');b.disabled=!!L.free||mode==='run'||hintN>tot;
+ if(!hintN){x.hidden=true;b.textContent='💡 Pista';return}x.hidden=false;
+ if(hintN<=tips.length)x.innerHTML=`<b>Pista ${hintN}:</b> ${tips[hintN-1]}`;
+ else if(hintN<=tot){const k=hintN-tips.length,q=sol[k-1];x.innerHTML=`<b>Pista ${hintN}:</b> marqué en amarillo dónde va ${k>1?'otra pieza':'una pieza'}: <b>${SPEC[q.type].name}</b>${q.pw==='btn'?' (que espere energía ⚡)':''}${q.f===-1?' (dada vuelta)':''}.`}
+ else x.innerHTML='<b>Listo:</b> puse la solución en el tablero. Apretá Probar para verla.';
+ b.textContent=hintN<tips.length?'💡 Otra pista':hintN<tot?'💡 Mostrar una pieza':hintN===tot?'💡 Armar la solución':'💡 Pista'}
+$('tip').onclick=()=>{const L=LEVELS[li],tot=(L.tips||[]).length+(L.sol||[]).length;if(mode==='run')return;
+ if(hintN===tot){parts=(L.sol||[]).map(q=>({type:q.type,x:q.x,y:q.y,a:q.a||0,f:q.f||1,...(q.pw?{pw:q.pw}:{})}));sel=-1;hold=null;store();hintN++;renderInv();return}
+ if(hintN<tot)hintN++;renderTip()};
+$('help').onclick=()=>{$('helptx').hidden=!$('helptx').hidden};
+$('again').onclick=()=>{stop();toggleRun()};$('next').onclick=()=>load(Math.min(li+1,LEVELS.length-1));
+$('levels').onclick=e=>{const b=e.target.closest('.lv');if(b)load(+b.dataset.i)};
+$('inv').onclick=e=>{const b=e.target.closest('.it');if(!b||b.disabled)return;hold=hold===b.dataset.k?null:b.dataset.k;holdA=0;sel=-1;renderInv()};
+addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')rot(-1);else if(e.key==='e'||e.key==='E')rot(1);else if(e.key==='f'||e.key==='F')flip();else if(e.key==='p'||e.key==='P')pwr();
+ else if((e.key==='Delete'||e.key==='Backspace')&&mode==='build')del();else if(e.key==='Escape'){hold=null;sel=-1;renderInv()}else if(e.key===' '&&e.target===document.body){e.preventDefault();toggleRun()}});
+function fit(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=r.width/W}
+const ro=new ResizeObserver(fit);ro.observe(cv);
+let last=0,acc=0;function loop(ts){const dt=last?Math.min(ts-last,100):16.7;last=ts;acc+=dt;while(acc>=16.66){acc-=16.66;t++;if(mode==='run'&&engine)Engine.update(engine,1000/60)}render();requestAnimationFrame(loop)}
+$('loading').remove();fit();load(0);requestAnimationFrame(loop);
+window.__game={LEVELS,get parts(){return parts},set parts(v){parts=v},load,toggleRun,get won(){return won},get ents(){return ents},get G(){return G},step:n=>{for(let i=0;i<n;i++){t++;Engine.update(engine,1000/60)}}};
+}
+</script>
+</body>
+</html>
